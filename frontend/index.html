@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shortly — Turn long links into something simple</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+/* ======================================================
+   TOKENS
+   ====================================================== */
+:root{
+  --bg:            #0a0a12;
+  --bg-soft:       #101120;
+  --card:          rgba(255,255,255,0.04);
+  --card-hover:    rgba(255,255,255,0.06);
+  --border:        rgba(255,255,255,0.09);
+  --border-strong: rgba(255,255,255,0.16);
+  --text:          #f2f3fa;
+  --muted:         #8a8ea3;
+  --muted-2:       #5d6178;
+  --accent-1:      #5b6eff;   /* blue   */
+  --accent-2:      #a855f7;   /* purple */
+  --accent-grad:   linear-gradient(120deg, var(--accent-1), var(--accent-2));
+  --success:       #35d68a;
+  --error:         #ff6b7a;
+  --shadow-card:   0 20px 50px -25px rgba(0,0,0,0.7);
+  --shadow-glow:   0 0 0 1px rgba(255,255,255,0.04), 0 30px 80px -30px rgba(91,110,255,0.35);
+  --radius:        16px;
+  --radius-sm:     10px;
+  --font-display:  'Space Grotesk', sans-serif;
+  --font-body:     'Inter', sans-serif;
+  --font-mono:     'JetBrains Mono', monospace;
+}
+
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+  position:relative;
+  overflow-x:hidden;
+}
+
+/* ambient glow background */
+.bg-glow{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(600px 400px at 15% 8%, rgba(91,110,255,0.16), transparent 60%),
+    radial-gradient(500px 380px at 85% 18%, rgba(168,85,247,0.14), transparent 60%),
+    radial-gradient(700px 500px at 50% 100%, rgba(53,214,138,0.06), transparent 60%);
+  animation: drift 22s ease-in-out infinite alternate;
+}
+@keyframes drift{
+  0%   { transform: translate3d(0,0,0) scale(1); }
+  100% { transform: translate3d(0,-18px,0) scale(1.04); }
+}
+
+a{ color:inherit; }
+h1,h2,h3{ font-family:var(--font-display); margin:0; letter-spacing:-0.02em; }
+p{ margin:0; }
+button{ font-family:inherit; }
+
+.wrap{
+  position:relative;
+  z-index:1;
+  max-width:1080px;
+  margin:0 auto;
+  padding:0 24px;
+}
+
+/* ======================================================
+   NAV
+   ====================================================== */
+nav.topbar{
+  position:relative;
+  z-index:2;
+  max-width:1080px;
+  margin:0 auto;
+  padding:26px 24px 0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.brand-mark{
+  width:30px; height:30px;
+  border-radius:9px;
+  background:var(--accent-grad);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono);
+  font-weight:600;
+  font-size:14px;
+  color:#0a0a12;
+  flex-shrink:0;
+}
+.brand-text{ display:flex; flex-direction:column; line-height:1.15; }
+.brand-name{ font-family:var(--font-display); font-weight:700; font-size:17px; }
+.brand-tag{ font-size:11px; color:var(--muted-2); }
+
+.nav-links{
+  display:flex;
+  align-items:center;
+  gap:28px;
+  font-size:14px;
+  color:var(--muted);
+}
+.nav-links a{
+  text-decoration:none;
+  transition:color .15s ease;
+  padding:4px 2px;
+}
+.nav-links a:hover, .nav-links a:focus-visible{ color:var(--text); }
+
+/* ======================================================
+   HERO
+   ====================================================== */
+.hero{
+  text-align:center;
+  padding:96px 0 40px;
+}
+.eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-family:var(--font-mono);
+  font-size:12px;
+  color:var(--accent-1);
+  background:rgba(91,110,255,0.1);
+  border:1px solid rgba(91,110,255,0.25);
+  padding:6px 14px;
+  border-radius:999px;
+  margin-bottom:28px;
+}
+.eyebrow .dot{
+  width:6px; height:6px; border-radius:50%;
+  background:var(--success);
+  box-shadow:0 0 0 3px rgba(53,214,138,0.18);
+}
+
+h1.headline{
+  font-size:clamp(38px, 6vw, 62px);
+  font-weight:700;
+  line-height:1.05;
+}
+h1.headline .grad{
+  background:var(--accent-grad);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+
+.subtitle{
+  max-width:520px;
+  margin:22px auto 0;
+  color:var(--muted);
+  font-size:16px;
+}
+
+/* ======================================================
+   SHORTEN CARD (signature element — terminal-style input)
+   ====================================================== */
+.shorten-card{
+  max-width:640px;
+  margin:44px auto 0;
+  padding:8px;
+  border-radius:20px;
+  background:linear-gradient(135deg, rgba(91,110,255,0.35), rgba(168,85,247,0.25));
+  box-shadow:var(--shadow-glow);
+}
+.shorten-inner{
+  background:var(--bg-soft);
+  border-radius:14px;
+  padding:22px;
+}
+.terminal-label{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--muted-2);
+  margin-bottom:14px;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+}
+.terminal-dots{ display:flex; gap:5px; }
+.terminal-dots span{ width:8px; height:8px; border-radius:50%; background:var(--border-strong); }
+
+.input-row{
+  display:flex;
+  gap:10px;
+  align-items:stretch;
+}
+.input-shell{
+  flex:1;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:0 16px;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.input-shell:focus-within{
+  border-color:var(--accent-1);
+  box-shadow:0 0 0 3px rgba(91,110,255,0.18);
+}
+.prompt-chevron{
+  font-family:var(--font-mono);
+  color:var(--accent-2);
+  font-weight:600;
+  flex-shrink:0;
+}
+#urlInput{
+  flex:1;
+  border:none;
+  background:transparent;
+  outline:none;
+  color:var(--text);
+  font-family:var(--font-mono);
+  font-size:14.5px;
+  padding:15px 0;
+}
+#urlInput::placeholder{ color:var(--muted-2); }
+
+.btn-primary{
+  border:none;
+  border-radius:var(--radius-sm);
+  padding:0 26px;
+  background:var(--accent-grad);
+  color:#fff;
+  font-weight:600;
+  font-size:14.5px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+  white-space:nowrap;
+}
+.btn-primary:hover:not(:disabled){
+  transform:translateY(-1px);
+  box-shadow:0 10px 30px -10px rgba(91,110,255,0.6);
+}
+.btn-primary:active:not(:disabled){ transform:translateY(0); }
+.btn-primary:disabled{ opacity:.6; cursor:not-allowed; }
+.btn-primary:focus-visible, .input-shell:has(#urlInput:focus-visible){
+  outline:2px solid var(--accent-1);
+  outline-offset:2px;
+}
+
+.spinner{
+  width:14px; height:14px;
+  border-radius:50%;
+  border:2px solid rgba(255,255,255,0.35);
+  border-top-color:#fff;
+  animation:spin .7s linear infinite;
+  display:none;
+}
+.spinner.show{ display:inline-block; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+.form-msg{
+  min-height:20px;
+  margin-top:12px;
+  font-size:13px;
+  font-family:var(--font-mono);
+}
+.form-msg.error{ color:var(--error); }
+.form-msg.hint{ color:var(--muted-2); }
+
+/* ======================================================
+   RESULT CARD
+   ====================================================== */
+.result-card{
+  max-width:640px;
+  margin:22px auto 0;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:26px;
+  box-shadow:var(--shadow-card);
+  display:none;
+  opacity:0;
+  transform:translateY(10px);
+}
+.result-card.show{
+  display:block;
+  animation:rise .45s ease forwards;
+}
+@keyframes rise{
+  to{ opacity:1; transform:translateY(0); }
+}
+
+.result-label{
+  font-size:12px;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  margin-bottom:10px;
+}
+.result-url-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.result-url{
+  font-family:var(--font-mono);
+  font-size:16px;
+  color:var(--accent-2);
+  word-break:break-all;
+  text-decoration:none;
+  flex:1;
+  min-width:180px;
+}
+.result-url:hover{ text-decoration:underline; }
+
+.icon-btn{
+  border:1px solid var(--border);
+  background:rgba(255,255,255,0.03);
+  color:var(--text);
+  border-radius:var(--radius-sm);
+  padding:9px 16px;
+  font-size:13px;
+  font-weight:500;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  transition:background .15s ease, border-color .15s ease, transform .1s ease;
+}
+.icon-btn:hover{ background:var(--card-hover); border-color:var(--border-strong); }
+.icon-btn:active{ transform:scale(.97); }
+.icon-btn:focus-visible{ outline:2px solid var(--accent-1); outline-offset:2px; }
+.icon-btn.copied{ color:var(--success); border-color:rgba(53,214,138,0.4); }
+.icon-btn.danger:hover{ color:var(--error); border-color:rgba(255,107,122,0.4); }
+
+.meta-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px;
+  margin-top:20px;
+  padding-top:18px;
+  border-top:1px solid var(--border);
+}
+.meta-row{
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  font-size:13.5px;
+}
+.meta-row .k{ color:var(--muted); flex-shrink:0; }
+.meta-row .v{
+  color:var(--text);
+  font-family:var(--font-mono);
+  text-align:right;
+  word-break:break-all;
+}
+
+.result-actions{
+  display:flex;
+  justify-content:flex-end;
+  margin-top:18px;
+}
+
+/* ======================================================
+   STATS SECTION
+   ====================================================== */
+.stats-section{
+  margin-top:110px;
+  display:none;
+}
+.stats-section.show{ display:block; }
+.section-heading{
+  text-align:center;
+  margin-bottom:38px;
+}
+.section-heading h2{
+  font-size:clamp(24px,4vw,32px);
+  font-weight:700;
+}
+.section-heading p{
+  color:var(--muted);
+  margin-top:10px;
+  font-size:15px;
+}
+
+.stat-cards{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:16px;
+}
+.stat-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:22px;
+  transition:transform .2s ease, border-color .2s ease;
+}
+.stat-card:hover{
+  transform:translateY(-3px);
+  border-color:var(--border-strong);
+}
+.stat-card .label{
+  font-size:12px;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.07em;
+  margin-bottom:10px;
+}
+.stat-card .value{
+  font-family:var(--font-mono);
+  font-size:22px;
+  font-weight:600;
+  color:var(--text);
+  word-break:break-all;
+}
+.stat-card .value.grad{
+  background:var(--accent-grad);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+
+/* ======================================================
+   HOW IT WORKS
+   ====================================================== */
+.how-section{ margin-top:120px; }
+.steps{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:20px;
+}
+.step-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:26px 24px;
+}
+.step-num{
+  font-family:var(--font-mono);
+  font-size:13px;
+  color:var(--accent-2);
+  margin-bottom:16px;
+}
+.step-card h3{
+  font-size:17px;
+  font-weight:600;
+  margin-bottom:8px;
+}
+.step-card p{
+  color:var(--muted);
+  font-size:14px;
+}
+
+/* ======================================================
+   FOOTER
+   ====================================================== */
+footer{
+  margin-top:130px;
+  border-top:1px solid var(--border);
+  padding:28px 0 50px;
+}
+.footer-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  font-size:13px;
+  color:var(--muted-2);
+}
+.footer-row a{
+  color:var(--muted);
+  text-decoration:none;
+}
+.footer-row a:hover{ color:var(--text); }
+
+/* ======================================================
+   RESPONSIVE
+   ====================================================== */
+@media (max-width:720px){
+  .nav-links{ display:none; }
+  .stat-cards{ grid-template-columns:1fr; }
+  .steps{ grid-template-columns:1fr; }
+  .input-row{ flex-direction:column; }
+  .btn-primary{ padding:14px 0; justify-content:center; }
+  .meta-row{ flex-direction:column; gap:2px; }
+  .meta-row .v{ text-align:left; }
+  .hero{ padding:64px 0 20px; }
+}
+
+/* ======================================================
+   ACCESSIBILITY / MOTION
+   ====================================================== */
+.sr-only{
+  position:absolute; width:1px; height:1px;
+  padding:0; margin:-1px; overflow:hidden;
+  clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  .bg-glow{ animation:none; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-glow" aria-hidden="true"></div>
+
+<nav class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">S</div>
+    <div class="brand-text">
+      <span class="brand-name">Shortly</span>
+      <span class="brand-tag">Turn long links into something simple.</span>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="#top">Home</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</nav>
+
+<main class="wrap" id="top">
+
+  <section class="hero">
+    <span class="eyebrow"><span class="dot" aria-hidden="true"></span> Live &amp; ready to shorten</span>
+    <h1 class="headline">Your links.<br><span class="grad">Shorter. Smarter.</span></h1>
+    <p class="subtitle">Create clean, shareable links in seconds — with built-in click tracking.</p>
+
+    <form class="shorten-card" id="shortenForm" novalidate>
+      <div class="shorten-inner">
+        <div class="terminal-label">
+          <div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          shorten.new
+        </div>
+        <div class="input-row">
+          <div class="input-shell">
+            <span class="prompt-chevron" aria-hidden="true">&gt;</span>
+            <label for="urlInput" class="sr-only">Long URL to shorten</label>
+            <input
+              type="text"
+              id="urlInput"
+              name="url"
+              placeholder="Paste your long URL here..."
+              autocomplete="off"
+              inputmode="url"
+              aria-describedby="formMsg"
+            >
+          </div>
+          <button type="submit" class="btn-primary" id="submitBtn">
+            <span class="spinner" id="spinner" aria-hidden="true"></span>
+            <span id="submitLabel">Shorten URL</span>
+          </button>
+        </div>
+        <p class="form-msg" id="formMsg" role="alert" aria-live="polite"></p>
+      </div>
+    </form>
+
+    <!-- RESULT CARD -->
+    <div class="result-card" id="resultCard" aria-live="polite">
+      <div class="result-label">Your shortened link</div>
+      <div class="result-url-row">
+        <a href="#" id="resultUrl" class="result-url" target="_blank" rel="noopener"></a>
+        <button class="icon-btn" id="copyBtn" type="button">Copy</button>
+        <button class="icon-btn" id="openBtn" type="button">Open</button>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-row">
+          <span class="k">Original URL</span>
+          <span class="v" id="metaOriginal">—</span>
+        </div>
+        <div class="meta-row">
+          <span class="k">Click count</span>
+          <span class="v" id="metaClicks">—</span>
+        </div>
+        <div class="meta-row">
+          <span class="k">Created</span>
+          <span class="v" id="metaCreated">—</span>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button class="icon-btn danger" id="deleteBtn" type="button">Delete link</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS SECTION -->
+  <section class="stats-section" id="statsSection">
+    <div class="section-heading">
+      <h2>Link analytics, without the clutter.</h2>
+      <p>Real numbers for the link you just created — nothing fabricated.</p>
+    </div>
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div class="label">Total Clicks</div>
+        <div class="value grad" id="statClicks">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Short Code</div>
+        <div class="value" id="statCode">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Created</div>
+        <div class="value" id="statCreated">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how-section" id="how-it-works">
+    <div class="section-heading">
+      <h2>How it works</h2>
+      <p>Three steps, no sign-up required.</p>
+    </div>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-num">01 — Paste</div>
+        <h3>Paste your long URL</h3>
+        <p>Drop any link into the box above — no formatting needed.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02 — Shorten</div>
+        <h3>We generate a unique short code</h3>
+        <p>A compact, one-of-a-kind code is created and saved instantly.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03 — Share</div>
+        <h3>Copy and share your shorter link</h3>
+        <p>Every visit is counted automatically, so you always know your reach.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap footer-row">
+    <span>Built with Flask • SQLite • SQLAlchemy</span>
+    <a href="https://github.com" target="_blank" rel="noopener">View on GitHub</a>
+    <span>&copy; <span id="year"></span> Shortly</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- API base URL ----------
+  // Locally (opening this file via `python -m http.server` or similar) this
+  // stays empty and calls fall back to relative paths on the same origin.
+  // Once deployed, set this to your Render backend's URL, e.g.:
+  //   const API_BASE_URL = 'https://url-shortener-api.onrender.com';
+  const API_BASE_URL = '';
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const form        = document.getElementById('shortenForm');
+  const urlInput     = document.getElementById('urlInput');
+  const submitBtn    = document.getElementById('submitBtn');
+  const submitLabel  = document.getElementById('submitLabel');
+  const spinner      = document.getElementById('spinner');
+  const formMsg      = document.getElementById('formMsg');
+
+  const resultCard   = document.getElementById('resultCard');
+  const resultUrl     = document.getElementById('resultUrl');
+  const copyBtn       = document.getElementById('copyBtn');
+  const openBtn       = document.getElementById('openBtn');
+  const deleteBtn      = document.getElementById('deleteBtn');
+  const metaOriginal  = document.getElementById('metaOriginal');
+  const metaClicks    = document.getElementById('metaClicks');
+  const metaCreated   = document.getElementById('metaCreated');
+
+  const statsSection = document.getElementById('statsSection');
+  const statClicks   = document.getElementById('statClicks');
+  const statCode     = document.getElementById('statCode');
+  const statCreated  = document.getElementById('statCreated');
+
+  let currentShortCode = null;
+
+  // ---------- helpers ----------
+
+  function formatDate(isoString){
+    try{
+      const d = new Date(isoString);
+      return d.toLocaleString(undefined, {
+        year:'numeric', month:'short', day:'numeric',
+        hour:'2-digit', minute:'2-digit'
+      });
+    }catch(e){
+      return isoString;
+    }
+  }
+
+  function setLoading(isLoading){
+    submitBtn.disabled = isLoading;
+    spinner.classList.toggle('show', isLoading);
+    submitLabel.textContent = isLoading ? 'Shortening…' : 'Shorten URL';
+  }
+
+  function showError(message){
+    formMsg.textContent = message;
+    formMsg.className = 'form-msg error';
+  }
+
+  function clearMessage(){
+    formMsg.textContent = '';
+    formMsg.className = 'form-msg';
+  }
+
+  function looksLikeUrl(value){
+    // Light client-side check only — the real validation lives in the Flask backend.
+    return /^https?:\/\/.+/i.test(value.trim());
+  }
+
+  // ---------- core actions ----------
+
+  async function shortenUrl(rawUrl){
+    setLoading(true);
+    clearMessage();
+
+    let response, data;
+    try{
+      response = await fetch(API_BASE_URL + '/api/shorten', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ url: rawUrl })
+      });
+      data = await response.json();
+    }catch(networkErr){
+      setLoading(false);
+      showError('Could not reach the server. Please try again.');
+      return;
+    }
+
+    setLoading(false);
+
+    if(!response.ok){
+      showError(data && data.error ? data.error : 'Something went wrong. Please try again.');
+      return;
+    }
+
+    displayResult(data);
+    loadStats(data.short_code);
+    urlInput.value = '';
+  }
+
+  function displayResult(data){
+    resultUrl.textContent = data.short_url;
+    resultUrl.href = data.short_url;
+
+    metaOriginal.textContent = data.original_url;
+    metaClicks.textContent = '0';
+    metaCreated.textContent = '—'; // refined by loadStats() right after
+
+    currentShortCode = data.short_code;
+
+    resultCard.classList.remove('show');
+    // force reflow so the entrance animation replays on repeated shortens
+    void resultCard.offsetWidth;
+    resultCard.classList.add('show');
+  }
+
+  async function loadStats(shortCode){
+    try{
+      const response = await fetch(API_BASE_URL + '/api/stats/' + encodeURIComponent(shortCode));
+      const data = await response.json();
+      if(!response.ok){ return; }
+
+      metaClicks.textContent = data.click_count;
+      metaCreated.textContent = formatDate(data.created_at);
+
+      statCode.textContent = data.short_code;
+      statClicks.textContent = data.click_count;
+      statCreated.textContent = formatDate(data.created_at);
+
+      statsSection.classList.add('show');
+    }catch(e){
+      // Stats are a nice-to-have; a failure here shouldn't break the main flow.
+    }
+  }
+
+  async function copyUrl(){
+    try{
+      await navigator.clipboard.writeText(resultUrl.href);
+      const original = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      copyBtn.classList.add('copied');
+      setTimeout(() => {
+        copyBtn.textContent = original;
+        copyBtn.classList.remove('copied');
+      }, 1800);
+    }catch(e){
+      showError('Could not copy automatically — please copy the link manually.');
+    }
+  }
+
+  async function deleteUrl(shortCode){
+    if(!shortCode) return;
+    const confirmed = window.confirm('Delete this short link? This cannot be undone.');
+    if(!confirmed) return;
+
+    try{
+      const response = await fetch(API_BASE_URL + '/api/urls/' + encodeURIComponent(shortCode), {
+        method:'DELETE'
+      });
+      const data = await response.json();
+
+      if(!response.ok){
+        showError(data && data.error ? data.error : 'Could not delete this link.');
+        return;
+      }
+
+      resultCard.classList.remove('show');
+      statsSection.classList.remove('show');
+      currentShortCode = null;
+      clearMessage();
+      formMsg.textContent = data.message || 'Link deleted.';
+      formMsg.className = 'form-msg hint';
+    }catch(e){
+      showError('Could not reach the server. Please try again.');
+    }
+  }
+
+  // ---------- events ----------
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    const value = urlInput.value.trim();
+
+    if(value === ''){
+      showError('Please enter a URL before shortening.');
+      urlInput.focus();
+      return;
+    }
+    if(!looksLikeUrl(value)){
+      showError('That doesn\'t look like a valid URL. Include http:// or https://');
+      urlInput.focus();
+      return;
+    }
+
+    shortenUrl(value);
+  });
+
+  copyBtn.addEventListener('click', copyUrl);
+  openBtn.addEventListener('click', function(){
+    if(resultUrl.href) window.open(resultUrl.href, '_blank', 'noopener');
+  });
+  deleteBtn.addEventListener('click', function(){
+    deleteUrl(currentShortCode);
+  });
+
+})();
+</script>
+
+</body>
+</html>
